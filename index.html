@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Assistant</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f0; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Header */
+  .header { background: #fff; border-bottom: 1px solid #e8e8e4; padding: 14px 24px; display: flex; align-items: center; gap: 10px; }
+  .header-icon { width: 32px; height: 32px; background: #7F77DD; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .header-icon svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; }
+  .header h1 { font-size: 16px; font-weight: 500; color: #1a1a1a; }
+  .header p { font-size: 12px; color: #888; margin-left: auto; }
+
+  /* Main layout */
+  .main { flex: 1; display: flex; flex-direction: column; max-width: 800px; width: 100%; margin: 0 auto; padding: 24px 16px; gap: 16px; }
+
+  /* Empty state */
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; }
+  .empty-icon { width: 56px; height: 56px; background: #EEEDFE; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .empty-icon svg { width: 28px; height: 28px; stroke: #7F77DD; fill: none; stroke-width: 1.5; }
+  .empty-state h2 { font-size: 20px; font-weight: 500; color: #1a1a1a; margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; color: #888; line-height: 1.6; max-width: 400px; margin-bottom: 24px; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .suggestion-btn { background: #fff; border: 1px solid #e8e8e4; border-radius: 20px; padding: 8px 16px; font-size: 13px; color: #444; cursor: pointer; transition: all 0.15s; }
+  .suggestion-btn:hover { border-color: #7F77DD; color: #7F77DD; background: #EEEDFE; }
+
+  /* Chat messages */
+  .messages { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+  /* User message */
+  .msg-user { display: flex; justify-content: flex-end; }
+  .msg-user-bubble { background: #7F77DD; color: #fff; border-radius: 18px 18px 4px 18px; padding: 12px 16px; max-width: 70%; font-size: 14px; line-height: 1.5; }
+
+  /* Agent status */
+  .msg-agent { display: flex; gap: 10px; align-items: flex-start; }
+  .agent-avatar { width: 32px; height: 32px; background: #EEEDFE; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+  .agent-avatar svg { width: 16px; height: 16px; stroke: #7F77DD; fill: none; stroke-width: 2; }
+  .agent-content { flex: 1; }
+
+  /* Progress steps */
+  .steps-card { background: #fff; border: 1px solid #e8e8e4; border-radius: 12px; padding: 16px; margin-bottom: 8px; }
+  .step-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+  .step-dot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 11px; }
+  .step-dot.done { background: #E1F5EE; color: #085041; }
+  .step-dot.active { background: #EEEDFE; color: #534AB7; }
+  .step-dot.waiting { background: #f5f5f0; color: #ccc; border: 1px solid #e8e8e4; }
+  .step-label { font-size: 13px; color: #444; }
+  .step-label.active { color: #534AB7; font-weight: 500; }
+  .step-label.done { color: #085041; }
+  .step-label.waiting { color: #bbb; }
+
+  /* Spinner */
+  .spinner { width: 14px; height: 14px; border: 2px solid #CECBF6; border-top-color: #7F77DD; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Quality badge */
+  .quality-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; margin-bottom: 8px; }
+  .quality-good { background: #E1F5EE; color: #085041; }
+  .quality-ok { background: #FAEEDA; color: #633806; }
+  .quality-low { background: #FAECE7; color: #712B13; }
+
+  /* Approval card */
+  .approval-card { background: #fff; border: 1px solid #e8e8e4; border-radius: 12px; padding: 16px; }
+  .approval-card h4 { font-size: 14px; font-weight: 500; color: #1a1a1a; margin-bottom: 4px; }
+  .approval-card p { font-size: 13px; color: #666; line-height: 1.5; margin-bottom: 12px; }
+  .summary-preview { background: #f9f9f7; border-radius: 8px; padding: 12px; font-size: 13px; color: #444; line-height: 1.6; margin-bottom: 12px; max-height: 150px; overflow-y: auto; }
+  .approval-btns { display: flex; gap: 8px; }
+  .btn-approve { background: #7F77DD; color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s; flex: 1; }
+  .btn-approve:hover { background: #534AB7; }
+  .btn-reject { background: #fff; color: #D85A30; border: 1px solid #D85A30; border-radius: 8px; padding: 10px 20px; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+  .btn-reject:hover { background: #FAECE7; }
+
+  /* Report card */
+  .report-card { background: #fff; border: 1px solid #e8e8e4; border-radius: 12px; padding: 20px; }
+  .report-card h2 { font-size: 18px; font-weight: 500; color: #1a1a1a; margin-bottom: 8px; }
+  .report-card h3 { font-size: 15px; font-weight: 500; color: #1a1a1a; margin: 16px 0 6px; }
+  .report-card p { font-size: 14px; color: #444; line-height: 1.7; margin-bottom: 8px; }
+  .report-card ul, .report-card ol { padding-left: 20px; }
+  .report-card li { font-size: 14px; color: #444; line-height: 1.7; margin-bottom: 4px; }
+  .report-card a { color: #7F77DD; text-decoration: none; }
+  .report-card a:hover { text-decoration: underline; }
+  .report-actions { display: flex; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e8e8e4; }
+  .btn-copy { background: #fff; border: 1px solid #e8e8e4; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; color: #444; transition: all 0.15s; }
+  .btn-copy:hover { border-color: #7F77DD; color: #7F77DD; }
+  .btn-new { background: #7F77DD; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; transition: background 0.15s; }
+  .btn-new:hover { background: #534AB7; }
+
+  /* Input area */
+  .input-area { background: #fff; border: 1px solid #e8e8e4; border-radius: 16px; padding: 12px 16px; display: flex; gap: 10px; align-items: flex-end; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .input-area textarea { flex: 1; border: none; outline: none; font-size: 14px; color: #1a1a1a; resize: none; min-height: 24px; max-height: 120px; line-height: 1.5; background: transparent; font-family: inherit; }
+  .input-area textarea::placeholder { color: #bbb; }
+  .send-btn { width: 36px; height: 36px; background: #7F77DD; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; flex-shrink: 0; }
+  .send-btn:hover { background: #534AB7; }
+  .send-btn:disabled { background: #e8e8e4; cursor: not-allowed; }
+  .send-btn svg { width: 16px; height: 16px; stroke: #fff; fill: none; stroke-width: 2; }
+  .send-btn:disabled svg { stroke: #bbb; }
+
+  .error-msg { background: #FAECE7; border: 1px solid #F5C4B3; border-radius: 8px; padding: 12px 16px; font-size: 13px; color: #712B13; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+  </div>
+  <h1>Research Assistant</h1>
+  <p>Powered by AI agents</p>
+</div>
+
+<div class="main" id="main">
+
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/><path d="M12 6v6l4 2"/></svg>
+    </div>
+    <h2>What would you like to research?</h2>
+    <p>Ask any question. AI agents will search the web, summarize findings, review quality, and write a full cited report for you.</p>
+    <div class="suggestions">
+      <button class="suggestion-btn" onclick="fillQuery('What are the latest advances in artificial intelligence?')">AI advances</button>
+      <button class="suggestion-btn" onclick="fillQuery('How does quantum computing work?')">Quantum computing</button>
+      <button class="suggestion-btn" onclick="fillQuery('What are the best practices in cybersecurity?')">Cybersecurity</button>
+      <button class="suggestion-btn" onclick="fillQuery('How is AI transforming healthcare?')">AI in healthcare</button>
+      <button class="suggestion-btn" onclick="fillQuery('What are the latest trends in web development?')">Web dev trends</button>
+    </div>
+  </div>
+
+  <div class="messages" id="messages" style="display:none"></div>
+
+</div>
+
+<div style="max-width:800px;width:100%;margin:0 auto;padding:0 16px 16px;">
+  <div class="input-area">
+    <textarea id="queryInput" placeholder="Ask anything to research..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="startResearch()">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:8000';
+  let currentThreadId = null;
+  let isRunning = false;
+
+  function fillQuery(text) {
+    document.getElementById('queryInput').value = text;
+    document.getElementById('queryInput').focus();
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      startResearch();
+    }
+  }
+
+  function showMessages() {
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('messages').style.display = 'flex';
+  }
+
+  function addUserMessage(text) {
+    const el = document.createElement('div');
+    el.className = 'msg-user';
+    el.innerHTML = `<div class="msg-user-bubble">${text}</div>`;
+    document.getElementById('messages').appendChild(el);
+    el.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function addAgentMessage(html, id) {
+    const el = document.createElement('div');
+    el.className = 'msg-agent';
+    if (id) el.id = id;
+    el.innerHTML = `
+      <div class="agent-avatar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      </div>
+      <div class="agent-content">${html}</div>`;
+    document.getElementById('messages').appendChild(el);
+    el.scrollIntoView({ behavior: 'smooth' });
+    return el;
+  }
+
+  function updateElement(id, html) {
+    const el = document.getElementById(id);
+    if (el) { el.querySelector('.agent-content').innerHTML = html; el.scrollIntoView({ behavior: 'smooth' }); }
+  }
+
+  function stepsHtml(current) {
+    const steps = [
+      { key: 'search', label: '🔍 Searching the web for sources...' },
+      { key: 'summarize', label: '📝 Summarizing key findings...' },
+      { key: 'critic', label: '🔬 Reviewing quality...' },
+      { key: 'done', label: '✅ Ready for your review' }
+    ];
+    let html = '<div class="steps-card">';
+    steps.forEach((s, i) => {
+      const idx = steps.findIndex(x => x.key === current);
+      let state = i < idx ? 'done' : i === idx ? 'active' : 'waiting';
+      let dot = state === 'done' ? '✓' : state === 'active' ? '<div class="spinner"></div>' : '·';
+      if (current === 'done' && s.key === 'done') { state = 'done'; dot = '✓'; }
+      html += `<div class="step-item"><div class="step-dot ${state}">${dot}</div><span class="step-label ${state}">${s.label}</span></div>`;
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function qualityColor(score) {
+    if (score >= 7) return 'quality-good';
+    if (score >= 5) return 'quality-ok';
+    return 'quality-low';
+  }
+
+  function approvalHtml(data) {
+    const score = data.quality_score || 0;
+    const summary = (data.summaries || []).join('\n').substring(0, 600) + '...';
+    const qClass = qualityColor(score);
+    return `
+      <div class="approval-card">
+        <div class="quality-badge ${qClass}">Quality score: ${score}/10</div>
+        <h4>Research complete — please review</h4>
+        <p>The agents found and summarized the following. Approve to generate the full report, or reject to discard.</p>
+        <div class="summary-preview">${summary.replace(/\n/g, '<br>')}</div>
+        <div class="approval-btns">
+          <button class="btn-approve" onclick="submitApproval('approved')">Approve & Generate Report</button>
+          <button class="btn-reject" onclick="submitApproval('rejected')">Reject</button>
+        </div>
+      </div>`;
+  }
+
+  function reportHtml(report) {
+    const formatted = report
+      .replace(/^# (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^\d+\. \*\*(.+?)\*\*(.*)$/gm, '<li><strong>$1</strong>$2</li>')
+      .replace(/^• (.+)$/gm, '<li>$1</li>')
+      .replace(/^\* (.+)$/gm, '<li>$1</li>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank">$1</a>')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/\n/g, '<br>');
+    return `
+      <div class="report-card">
+        <div class="report-content"><p>${formatted}</p></div>
+        <div class="report-actions">
+          <button class="btn-copy" onclick="copyReport()">Copy report</button>
+          <button class="btn-new" onclick="newResearch()">New research</button>
+        </div>
+      </div>`;
+  }
+
+  async function startResearch() {
+    const query = document.getElementById('queryInput').value.trim();
+    if (!query || isRunning) return;
+    isRunning = true;
+    document.getElementById('sendBtn').disabled = true;
+    document.getElementById('queryInput').value = '';
+    document.getElementById('queryInput').style.height = 'auto';
+
+    showMessages();
+    addUserMessage(query);
+    const agentMsg = addAgentMessage(stepsHtml('search'), 'agentProgress');
+
+    try {
+      setTimeout(() => updateElement('agentProgress', stepsHtml('summarize')), 4000);
+      setTimeout(() => updateElement('agentProgress', stepsHtml('critic')), 10000);
+
+      const res = await fetch(`${API}/research`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        updateElement('agentProgress', `<div class="error-msg">Something went wrong: ${data.error}</div>`);
+        isRunning = false;
+        document.getElementById('sendBtn').disabled = false;
+        return;
+      }
+
+      currentThreadId = data.thread_id;
+      updateElement('agentProgress', stepsHtml('done'));
+      setTimeout(() => addAgentMessage(approvalHtml(data), 'approvalCard'), 300);
+
+    } catch (e) {
+      updateElement('agentProgress', `<div class="error-msg">Cannot connect to the server. Make sure it's running at localhost:8000</div>`);
+      isRunning = false;
+      document.getElementById('sendBtn').disabled = false;
+    }
+  }
+
+  async function submitApproval(decision) {
+    const btns = document.querySelectorAll('.btn-approve, .btn-reject');
+    btns.forEach(b => { b.disabled = true; b.style.opacity = '0.5'; });
+
+    if (decision === 'rejected') {
+      updateElement('approvalCard', '<div class="steps-card"><p style="font-size:13px;color:#888;padding:8px 0">Research rejected. Ask a new question below.</p></div>');
+      isRunning = false;
+      document.getElementById('sendBtn').disabled = false;
+      return;
+    }
+
+   let writingMessages = [
+  '✍️ Writing your full research report...',
+  '📚 Organizing findings and citations...',
+  '🔗 Formatting sources and references...',
+  '✨ Almost done, polishing the report...'
+];
+let writingIdx = 0;
+addAgentMessage(`<div class="steps-card"><div class="step-item"><div class="step-dot active"><div class="spinner"></div></div><span class="step-label active" id="writingText">${writingMessages[0]}</span></div></div>`, 'writingMsg');
+const writingInterval = setInterval(() => {
+  writingIdx = (writingIdx + 1) % writingMessages.length;
+  const el = document.getElementById('writingText');
+  if (el) el.textContent = writingMessages[writingIdx];
+}, 4000);
+
+    try {
+      const res = await fetch(`${API}/research/${currentThreadId}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, feedback: 'Please provide a comprehensive report.' })
+      });
+      const data = await res.json();
+      clearInterval(writingInterval);
+      document.getElementById('writingMsg')?.remove();
+
+      if (data.final_report) {
+        addAgentMessage(reportHtml(data.final_report));
+      } else {
+        addAgentMessage('<div class="error-msg">Could not generate report. Please try again.</div>');
+      }
+    } catch (e) {
+      addAgentMessage('<div class="error-msg">Connection error while generating report.</div>');
+    }
+
+    isRunning = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+
+  let lastReport = '';
+  function copyReport() {
+    const content = document.querySelector('.report-content');
+    if (content) {
+      navigator.clipboard.writeText(content.innerText);
+      const btn = document.querySelector('.btn-copy');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy report', 2000);
+    }
+  }
+
+  function newResearch() {
+    document.getElementById('messages').innerHTML = '';
+    document.getElementById('messages').style.display = 'none';
+    document.getElementById('emptyState').style.display = 'flex';
+    currentThreadId = null;
+    isRunning = false;
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('queryInput').focus();
+  }
+</script>
+</body>
+</html>
